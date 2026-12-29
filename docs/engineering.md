@@ -29,7 +29,7 @@
 
 ## Git 存档
 
-当前工作区尚未 `git init`；初始化仓库后按下列纪律执行，并在提交前装 30KB 文件大小钩子（跳过 lockfile / 构建产物），钩子拦下时按职责拆文件而非压缩字数。
+工作区已初始化 git（main 分支，本地身份 `Eve-Wind`）；`.git/hooks/pre-commit` 装了 30KB 文件大小门禁（`tools/check-file-size.mjs`，新克隆用 `node tools/install-hooks.mjs` 重装），钩子拦下时按职责拆文件而非压缩字数。
 
 用 `git commit` 作为存档点，纪律如下：
 

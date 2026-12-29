@@ -25,7 +25,7 @@ agent 的红线 + 路标。具体做法见指向文档；一处定义，其余�
 8. **脚本文档按触发条件更新**：不是每次完成 `todo.md` 都要改随包 md；`CHANGELOG.md` 只写用户可见变化，集成过程留在工作区日志，不复制进随包 md。触发条件见 `docs/engineering.md`「文档更新触发条件」。
 9. 不要滥用 grep 导致浪费时间和上下文，降低工作效率。
 10. **酒馆助手脚本内容只能是一行 `import` 链接**：开发态 5500、发布态 CDN，具体 URL 与严禁内联 `dist/` 产物的红线见 `docs/github-publish.md` §1.5。
-11. **提交大小钩子（仅 git 仓库生效）**：当前工作区尚未 `git init`；初始化后装 30KB pre-commit 门禁，被拒时照报错按职责拆成多个文件再提交，不要压缩字数绕过闸门。
+11. **提交大小门禁**：`.git/hooks/pre-commit` 调 `tools/check-file-size.mjs`，暂存文件超 10000 token（≈30000 字节）即拒绝提交（跳过 lockfile、构建产物、上游自动生成代码、二进制资产）；被拒时照报错按职责拆成多个文件再提交，不要压缩字数绕过闸门。新克隆用 `node tools/install-hooks.mjs` 重装钩子。
 12. **先搜现成实现**：写新函数、新规则前，先搜 `util/`、`examples/`、`templates/` 和项目里有没有现成的；同一条规矩只放一处。
 13. **接口优先级**：酒馆助手 `types/tavern-helper/function`、`types/tavern-helper/iframe` 高阶 API 优先 → `util/` 工具函数 → `types/tavern-helper/iframe/exported.sillytavern.d.ts` 原生低阶接口 → STScript 命令。脚本/界面运行在浏览器环境，禁止引入 Node 库。
 
