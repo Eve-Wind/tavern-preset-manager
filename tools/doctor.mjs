@@ -4,7 +4,7 @@
  *
  * 用法：node tools/doctor.mjs
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -90,6 +90,21 @@ try {
   );
 } catch (e) {
   check('产物零外部 ESM import', false, String(e), '先跑 pnpm build:dev');
+}
+
+// 5b. 发布白名单与自动打包工作流（结构性防止工作区内容误传）
+try {
+  const ignore = readFileSync(resolve(ROOT, '.gitignore'), 'utf-8');
+  const hasWhitelist = /^\/\*$/m.test(ignore) && /^!\/src\/$/m.test(ignore) && /^!\/dist\/$/m.test(ignore);
+  const hasWorkflow = existsSync(resolve(ROOT, '.github/workflows/bundle.yaml'));
+  check(
+    '发布白名单与自动打包',
+    hasWhitelist && hasWorkflow,
+    `whitelist=${hasWhitelist}, bundle.yaml=${hasWorkflow}`,
+    '按 docs/github-publish.md §1.5 恢复 .gitignore 白名单与 .github/workflows/bundle.yaml',
+  );
+} catch (e) {
+  check('发布白名单与自动打包', false, String(e), '按 docs/github-publish.md §1.5 恢复');
 }
 
 // 6. 调试浏览器 9224（按需启停，不计入链路异常）
