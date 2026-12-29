@@ -31,7 +31,7 @@ export default [
     },
     settings: {
       'better-tailwindcss': {
-        entryPoint: 'styles/tailwind.css',
+        entryPoint: 'config/tailwind.css',
         tailwindConfig: 'tailwind.config.js',
       },
     },

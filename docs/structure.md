@@ -12,18 +12,16 @@
 ├── tsconfig.json / eslint.config.mjs / postcss.config.js # 工具默认位置
 ├── .prettierrc / .prettierignore / .editorconfig / .gitattributes / .gitignore / .mcp.json
 ├── README.md / LICENSE / AGENTS.md                       # 入口文档
-├── .vscode/ / .github/ / .agents/                        # 编辑器、工作流、模板技能
+├── .vscode/ / .github/ / .agents/                        # 编辑器、工作流、全部工程技能（.agents/skills/）
 ├── src/                                                 # 自己写的脚本 / 前端界面
 ├── dist/                                                # webpack 产物，禁止手改
 ├── types/                                               # 全部类型声明（酒馆助手 + 自动生成）
 ├── examples/                                            # 模板示例
 ├── templates/                                           # 脚手架初始模板
 ├── tools/                                               # schema dump 与 tavern_sync 工具链
-├── config/                                              # webpack 构建配置
-├── styles/                                              # Tailwind 语法高亮入口
+├── config/                                              # webpack 构建配置 + Tailwind 语法高亮入口
 ├── docs/                                                # 工程文档与参考资料
 ├── scripts/                                             # CDP 调试脚本库（$SKILL）
-├── skills/                                              # 从参考目录移植的工程技能
 └── util/                                                # 共享工具（@util/* alias）
 ```
 
@@ -36,7 +34,7 @@
 | `dump_schema.ts`、`tavern_sync.mjs`、`tavern_sync.yaml` | `tools/` | `package.json`、`tools/dump_schema.ts`、`tools/tavern_sync.yaml`、`.github/workflows/bump_deps.yaml` |
 | `webpack.config.ts` | `config/webpack.config.ts` | `package.json` 全部 webpack 命令加 `--config`、`eslint.config.mjs` |
 | `slash_command.txt` | `docs/reference/slash_command.txt` | 无代码引用；`.github/.templatesyncignore` |
-| `tailwind.css` | `styles/tailwind.css` | `eslint.config.mjs` 的 `better-tailwindcss.entryPoint` |
+| `tailwind.css` | `config/tailwind.css` | `eslint.config.mjs` 的 `better-tailwindcss.entryPoint` |
 | `示例/` | `examples/` | `config/webpack.config.ts` 入口 glob、`tsconfig.json`、`tools/tavern_sync.yaml` |
 | `初始模板/` | `templates/` | `tsconfig.json`、`.agents/skills/mvu-character-card/SKILL.md` |
 
@@ -46,7 +44,7 @@
 
 上游模板自带 `sync_template.yaml`（每日从 `StageDog/tavern_helper_template` 同步）与 `bump_deps.yaml`（每 3 天更新 `@types` 与 `tavern_sync.mjs`）。由于本工作区调整了目录结构，这两处已同步改到新路径，并在 `.github/.templatesyncignore` 中忽略被迁移的上游原路径，避免同步机器人把文件重新放回根目录造成重复。
 
-代价是：上游对这些已迁移文件的改动不会自动合入，需人工对照 `docs/tavern-helper-guide.md`（模板原 `AGENTS.md` 的完整保真副本，其中路径仍为上游原路径）和上表手动同步。`.agents/`、`skills/`、`docs/` 等未迁移部分仍可正常自动同步。
+代价是：上游对这些已迁移文件的改动不会自动合入，需人工对照 `docs/tavern-helper-guide.md`（模板原 `AGENTS.md` 的完整保真副本，其中路径仍为上游原路径）和上表手动同步。`.agents/`（含从 `skills/` 并入的 `.agents/skills/`）与 `docs/` 仍可正常自动同步。
 
 ## GitHub 发布范式
 

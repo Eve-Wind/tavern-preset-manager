@@ -19,6 +19,7 @@
   必须用 `testingcf.jsdelivr.net` 国内镜像、裸路径（不带 `@latest`/`@v0`），与酒馆助手内置库写法一致。**严禁把 `dist/` 产物全文内联进酒馆助手脚本内容框或 `settings.json`**。
 - **自动更新机制**：整个工作区即仓库内容，push 后 `.github/workflows/bundle.yaml` 自动 `pnpm build` 打包 `src/` 到 `dist/` 并由 `autotag-action` 打版本 tag；jsdelivr 基于版本号在 12h 内刷新缓存，玩家无需重装。需要立即刷新时用 `https://www.jsdelivr.com/tools/purge`（把 `testingcf` 换成 `cdn`），或临时换 `fastly.jsdelivr.net` / `gcore.jsdelivr.net` 镜像。
 - **本机安装**：`node tools/install-to-tavern.mjs`（开发态 5500 一行链接）；`node tools/install-to-tavern.mjs --cdn`（发布态 CDN 一行链接）。发布态不再需要 5500 / 6621 / 实时监听。
+- **仓库形态不可裁剪（用户明确需求，对齐官方模板）**：整个工作区即仓库，必须保留 `src/`、`dist/`、构建配置与 `.github/workflows/bundle.yaml`（push 后自动 `pnpm build`、提交 `dist/`、打 tag 刷新 CDN），这样酒馆助手那一行 CDN 才能自动更新。**严禁**把仓库删成只留单个脚本文件、严禁删掉自动打包工作流、严禁改成手动构建后推产物；也严禁把 `dist/` 产物内联进酒馆助手脚本框或 `settings.json`。只排除 §2 列出的开发协作与临时文件。
 
 ## 2. 仓库策略
 
