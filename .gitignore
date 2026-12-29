@@ -17,3 +17,10 @@ shots/
 _archive/
 .secrets/
 *.zip
+
+# 开发协作文档不进发布仓库（线上应为 404）
+AGENTS.md
+DESIGN.md
+BOOTSTRAP.md
+todo.md
+qa/
