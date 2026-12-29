@@ -3,13 +3,16 @@ import {
   canMoveUp,
   deletePrompt,
   duplicatePrompt,
+  getFooterSelectedPromptId,
   getMovablePresetNames,
   moveDown,
   moveToPosition,
   moveToPreset,
   moveUp,
+  resetPromptOrder,
+  unlinkPresetFromConnection,
 } from './actions';
-import { findPrompt, isNativePrompt, MENU_ID } from './config';
+import { findPrompt, isNativePrompt, MENU_ID, TOP_MENU_ID } from './config';
 
 type MenuItem = {
   label: string;
@@ -146,40 +149,16 @@ function showPresetPicker(promptId: string): void {
   createMenu(items, '选择目标预设', promptId);
 }
 
-function createMenu(items: MenuItem[], header: string, promptId: string): void {
+function openMenu(anchor: HTMLElement, items: MenuItem[], header?: string, menuId = MENU_ID, anchorKey = ''): void {
+  destroyMenu();
   $menu = $('<div></div>')
-    .attr('id', MENU_ID)
+    .attr('id', menuId)
     .attr('role', 'menu')
     .addClass('pm-tools-menu')
     .append(renderItems(items, header))
     .appendTo($('body'));
 
-  closeHandler = event => {
-    if ($menu && !$menu[0].contains(event.target as Node)) {
-      destroyMenu();
-    }
-  };
-  keyHandler = event => {
-    if (event.key === 'Escape') destroyMenu();
-  };
-  window.parent.document.addEventListener('mousedown', closeHandler, true);
-  window.parent.document.addEventListener('keydown', keyHandler, true);
-
-  const anchor = $(`[data-pm-tools-anchor="${promptId}"]`)[0] as HTMLElement | undefined;
-  if (anchor) positionMenu(anchor);
-}
-
-export function openMoreMenu(anchor: HTMLElement, promptId: string): void {
-  destroyMenu();
-  $menu = $('<div></div>')
-    .attr('id', MENU_ID)
-    .attr('role', 'menu')
-    .addClass('pm-tools-menu')
-    .append(renderItems(baseItems(promptId)))
-    .appendTo($('body'));
-
-  // 标记触发按钮，供二级菜单定位
-  $(anchor).attr('data-pm-tools-anchor', promptId);
+  if (anchorKey) $(anchor).attr('data-pm-tools-anchor', anchorKey);
 
   closeHandler = event => {
     if ($menu && !$menu[0].contains(event.target as Node)) {
@@ -192,6 +171,43 @@ export function openMoreMenu(anchor: HTMLElement, promptId: string): void {
   window.parent.document.addEventListener('mousedown', closeHandler, true);
   window.parent.document.addEventListener('keydown', keyHandler, true);
   positionMenu(anchor);
+}
+
+function createMenu(items: MenuItem[], header: string, promptId: string): void {
+  const anchor = $(`[data-pm-tools-anchor="${promptId}"]`)[0] as HTMLElement | undefined;
+  if (anchor) openMenu(anchor, items, header, MENU_ID, promptId);
+}
+
+export function openMoreMenu(anchor: HTMLElement, promptId: string): void {
+  openMenu(anchor, baseItems(promptId), undefined, MENU_ID, promptId);
+}
+
+export function openTopbarMenu(anchor: HTMLElement): void {
+  const items: MenuItem[] = [
+    {
+      label: '取消链接',
+      icon: 'fa-link-slash',
+      title: '取消预设与 API 连接的链接',
+      action: () => unlinkPresetFromConnection(),
+    },
+    {
+      label: '删除条目',
+      icon: 'fa-trash',
+      title: '删除当前选中的提示词条目',
+      danger: true,
+      action: async () => {
+        const id = getFooterSelectedPromptId();
+        if (id) await deletePrompt(id);
+      },
+    },
+    {
+      label: '重置预设',
+      icon: 'fa-undo',
+      title: '重置当前角色的提示词顺序',
+      action: () => resetPromptOrder(),
+    },
+  ];
+  openMenu(anchor, items, undefined, TOP_MENU_ID, '__topbar__');
 }
 
 export function closeMoreMenu(): void {

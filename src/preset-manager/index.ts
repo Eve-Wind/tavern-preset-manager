@@ -15,6 +15,7 @@ import {
   VERSION_URL,
 } from './config';
 import { closeMoreMenu, openMoreMenu } from './menu';
+import { closeSearch, installTopbar } from './topbar';
 
 function installStyle(): void {
   if ($(`#${STYLE_ID}`).length > 0) return;
@@ -54,10 +55,10 @@ function rebuildControls(): void {
         .appendTo($controls);
     }
 
-    // 更多：统一打开菜单
+    // 更多：统一打开菜单（横向省略号）
     $('<span></span>')
       .attr({ title: '更多', 'data-pm-tools': 'more' })
-      .addClass('fa-solid fa-ellipsis-vertical fa-xs')
+      .addClass('fa-solid fa-ellipsis fa-xs')
       .on('click', event => {
         event.stopPropagation();
         openMoreMenu(event.currentTarget, promptId);
@@ -68,7 +69,9 @@ function rebuildControls(): void {
     $controls.attr(MANAGED_ATTR, VERSION);
   });
 
-  observer.observe($('#completion_prompt_manager')[0], { childList: true, subtree: true });
+  installTopbar();
+  const panel = $('#completion_prompt_manager')[0];
+  if (panel) observer.observe(panel, { childList: true, subtree: true });
 }
 
 async function checkUpdate(): Promise<void> {
@@ -98,5 +101,6 @@ $(() => {
 
 $(window).on('pagehide', () => {
   closeMoreMenu();
+  closeSearch();
   observer.disconnect();
 });

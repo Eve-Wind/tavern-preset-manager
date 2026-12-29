@@ -89,6 +89,209 @@
   opacity: 0.16;
 }
 
+/* 吸顶小顶栏：包裹原生 header + footer，随 .scrollableInner 滚动吸顶
+   - .scrollableInner 有 0.5em 顶部内边距，top: -0.5em 使吸顶栏与上方固定栏无缝贴合
+   - 清除原生 header 及其子 div 的 0.5em 上边距，避免两行之间出现空白 */
+.pm-tools-sticky-bar {
+  position: sticky;
+  top: -0.5em;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background-color: var(--SmartThemeBlurTintColor, #1e1e1e);
+}
+
+/* 只有真正吸顶时才显示底部分隔线与阴影 */
+.pm-tools-sticky-bar.pm-tools-stuck {
+  border-bottom: 1px solid var(--SmartThemeBorderColor, #444);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+#completion_prompt_manager .pm-tools-sticky-bar .completion_prompt_manager_header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-top: 0;
+}
+
+#completion_prompt_manager .pm-tools-sticky-bar .completion_prompt_manager_header > div {
+  margin-top: 0;
+}
+
+.pm-tools-sticky-bar .completion_prompt_manager_footer {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25em;
+}
+
+/* 三项原生底栏按钮收进顶栏更多菜单，不再外显 */
+.pm-tools-sticky-bar .completion_prompt_manager_footer > a.fa-chain,
+.pm-tools-sticky-bar .completion_prompt_manager_footer > a.caution,
+.pm-tools-sticky-bar .completion_prompt_manager_footer > a#prompt-manager-reset-character {
+  display: none !important;
+}
+
+.pm-tools-bar-actions {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.25em;
+  margin-left: 0.25em;
+}
+
+/* 取消「单击滑块以手动输入值。」在双端顶部的固定显示，避免移动端与吸顶栏重叠 */
+#clickSlidersTips {
+  display: none !important;
+}
+
+/* 搜索/更多按钮完全继承左侧导入、导出按钮的原生 .menu_button 颜色与外观 */
+
+/* 搜索弹窗：原生 dialog + text_pole，结果单行不换行，顶栏吸顶 */
+.popup.pm-tools-search-dialog {
+  width: min(640px, calc(100dvw - 2em));
+}
+
+.pm-tools-popup .pm-tools-search-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 -8px;
+  padding: 0 8px 6px;
+  background-color: var(--SmartThemeBlurTintColor);
+}
+
+.pm-tools-popup .pm-tools-search-head .popup-header {
+  margin-top: 0;
+}
+
+.pm-tools-popup .pm-tools-search-title-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pm-tools-popup .pm-tools-search-close-slot {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* 关闭按钮移入标题行最右侧，字号与标题一致 */
+.popup.pm-tools-search-dialog .pm-tools-search-close-slot .popup-button-close.fa-solid:not(#load-spinner) {
+  position: static;
+  width: auto;
+  height: auto;
+  padding: 0;
+  line-height: 1;
+  font-size: 1.17em;
+}
+
+.pm-tools-popup .pm-tools-search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pm-tools-popup .pm-tools-search-field input {
+  padding-right: 2em;
+}
+
+.pm-tools-popup .pm-tools-search-clear.fa-solid:not(#load-spinner) {
+  display: none;
+  position: absolute;
+  right: 6px;
+  font-size: 1em;
+  line-height: 1;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.pm-tools-popup .pm-tools-search-clear.fa-solid.pm-tools-visible:not(#load-spinner) {
+  display: inline-block;
+}
+
+.pm-tools-popup .pm-tools-search-clear:hover {
+  opacity: 1;
+}
+
+.pm-tools-popup .pm-tools-search-meta {
+  margin-top: 4px;
+}
+
+.pm-tools-hit-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--SmartThemeBorderColor);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.pm-tools-hit {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 6px 4px 8px;
+  color: var(--SmartThemeBodyColor);
+  font-size: var(--mainFontSize);
+  border-bottom: 1px solid var(--SmartThemeBorderColor);
+}
+
+.pm-tools-hit:last-child {
+  border-bottom: 0;
+}
+
+.pm-tools-hit:hover {
+  background-color: var(--white30a);
+}
+
+.pm-tools-hit-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 1px;
+  text-align: start;
+}
+
+.pm-tools-hit-name,
+.pm-tools-hit-snippet {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pm-tools-hit-snippet {
+  font-size: 0.85em;
+  opacity: 0.6;
+}
+
+.pm-tools-hit-edit {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 2px 5px;
+  font-size: 12px;
+}
+
+.pm-tools-hit-edit.pm-tool-disabled {
+  opacity: 0.16;
+  cursor: default;
+}
+
+.pm-tools-popup mark {
+  background: var(--SmartThemeQuoteColor);
+  color: var(--SmartThemeBodyColor);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
 .pm-tools-menu {
   position: fixed;
   z-index: var(--pm-menu-z);

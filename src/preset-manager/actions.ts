@@ -1,6 +1,28 @@
 import { findPrompt, isNativePrompt } from './config';
 import { uuidv4 } from './utils';
 
+/** 顶栏下拉框当前选中的条目 ID（原生「删除提示词」所用） */
+export function getFooterSelectedPromptId(): string {
+  return String($('#completion_prompt_manager_footer_append_prompt').val() ?? '');
+}
+
+/** 取消预设与 API 连接的绑定（触发原生复选框事件，由酒馆保存设置） */
+export function unlinkPresetFromConnection(): void {
+  const $checkbox = $('#bind_preset_to_connection');
+  if ($checkbox.length === 0) return;
+  if (!$checkbox.prop('checked')) {
+    toastr.info('预设当前未链接到 API 连接', '预设管理工具');
+    return;
+  }
+  $checkbox.prop('checked', false).trigger('input');
+  toastr.success('已取消预设与 API 连接的链接', '预设管理工具');
+}
+
+/** 重置当前角色的提示词顺序（复用原生重置按钮及其确认弹窗） */
+export function resetPromptOrder(): void {
+  $('#prompt-manager-reset-character').trigger('click');
+}
+
 const RENDER_IMMEDIATE = { render: 'immediate' } as const;
 
 async function mutatePrompt(promptId: string, updater: (prompts: PresetPrompt[], index: number) => boolean): Promise<void> {
