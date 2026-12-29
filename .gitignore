@@ -1,35 +1,24 @@
-# 线上仓库只包含预设管理工具：src/preset-manager 源码 + 它编译出的单文件产物
-/*
-!/.gitignore
-!/src/
-/src/*
-!/src/preset-manager/
-/src/preset-manager/*
-!/src/preset-manager/*.ts
-!/src/preset-manager/*.css
-!/src/preset-manager/*.js
-!/src/preset-manager/*.json
-!/src/preset-manager/*.md
-!/src/preset-manager/vendor/
-/src/preset-manager/temp/
-/src/preset-manager/shots/
-/src/preset-manager/todo.md
-!/dist/
-/dist/*
-!/dist/preset-manager/
-/dist/preset-manager/*
-!/dist/preset-manager/index.js
-
-# 本地开发文件，永不上传
 node_modules
+
 .DS_Store
 Thumbs.db
+
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+types/auto-imports.d.ts
+types/components.d.ts
+
 temp/
 shots/
 _archive/
 .secrets/
 *.zip
+
+# 开发协作文档不进发布仓库（线上应为 404）
 AGENTS.md
 DESIGN.md
 BOOTSTRAP.md
