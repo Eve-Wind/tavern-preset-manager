@@ -1,4 +1,0 @@
-interface:
-  display_name: "Slim"
-  short_description: "给项目瘦身：不删功能、不改行为，先量化再最小改动"
-  default_prompt: "帮我看看这个项目能不能瘦身："
