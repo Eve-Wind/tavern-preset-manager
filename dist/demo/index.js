@@ -1,9 +1,2 @@
-var __webpack_modules__ = {
-  "./src/demo/index.ts"() {
-    eval("{\n// 最小脚本入口：src/demo/index.ts -> dist/demo/index.js\n// 加载/卸载时机用 jQuery，不要用 DOMContentLoaded（iframe 动态加载时不触发）\nfunction init() {\n    console.info('[demo] 酒馆助手脚本已加载');\n    toastr.success('酒馆助手脚本已加载', 'demo');\n}\n$(() => {\n    errorCatched(init)();\n});\n$(window).on('pagehide', () => {\n    console.info('[demo] 酒馆助手脚本已卸载');\n});\n//# sourceURL=[module]\n//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiLi9zcmMvZGVtby9pbmRleC50cyIsIm1hcHBpbmdzIjoiO0FBQUEsaURBQWlEO0FBQ2pELHdEQUF3RDtBQUV4RCxTQUFTLElBQUk7SUFDWCxPQUFPLENBQUMsSUFBSSxDQUFDLGtCQUFrQixDQUFDLENBQUM7SUFDakMsTUFBTSxDQUFDLE9BQU8sQ0FBQyxXQUFXLEVBQUUsTUFBTSxDQUFDLENBQUM7QUFDdEMsQ0FBQztBQUVELENBQUMsQ0FBQyxHQUFHLEVBQUU7SUFDTCxZQUFZLENBQUMsSUFBSSxDQUFDLEVBQUUsQ0FBQztBQUN2QixDQUFDLENBQUMsQ0FBQztBQUVILENBQUMsQ0FBQyxNQUFNLENBQUMsQ0FBQyxFQUFFLENBQUMsVUFBVSxFQUFFLEdBQUcsRUFBRTtJQUM1QixPQUFPLENBQUMsSUFBSSxDQUFDLGtCQUFrQixDQUFDLENBQUM7QUFDbkMsQ0FBQyxDQUFDLENBQUMiLCJzb3VyY2VzIjpbInNyYzovL3RhdmVybl9oZWxwZXJfdGVtcGxhdGUvc3JjL2RlbW8vaW5kZXgudHMiXSwic291cmNlc0NvbnRlbnQiOlsiLy8g5pyA5bCP6ISa5pys5YWl5Y+j77yac3JjL2RlbW8vaW5kZXgudHMgLT4gZGlzdC9kZW1vL2luZGV4LmpzXG4vLyDliqDovb0v5Y246L295pe25py655SoIGpRdWVyee+8jOS4jeimgeeUqCBET01Db250ZW50TG9hZGVk77yIaWZyYW1lIOWKqOaAgeWKoOi9veaXtuS4jeinpuWPke+8iVxuXG5mdW5jdGlvbiBpbml0KCkge1xuICBjb25zb2xlLmluZm8oJ1tkZW1vXSDphZLppobliqnmiYvohJrmnKzlt7LliqDovb0nKTtcbiAgdG9hc3RyLnN1Y2Nlc3MoJ+mFkummhuWKqeaJi+iEmuacrOW3suWKoOi9vScsICdkZW1vJyk7XG59XG5cbiQoKCkgPT4ge1xuICBlcnJvckNhdGNoZWQoaW5pdCkoKTtcbn0pO1xuXG4kKHdpbmRvdykub24oJ3BhZ2VoaWRlJywgKCkgPT4ge1xuICBjb25zb2xlLmluZm8oJ1tkZW1vXSDphZLppobliqnmiYvohJrmnKzlt7Lljbjovb0nKTtcbn0pO1xuIl0sIm5hbWVzIjpbXSwic291cmNlUm9vdCI6IiJ9\n//# sourceURL=webpack-internal:///./src/demo/index.ts\n\n}");
-  }
-};
-
-let __webpack_exports__ = {};
-
-__webpack_modules__["./src/demo/index.ts"]();
+function o(){console.info('[demo] 酒馆助手脚本已加载'),toastr.success('酒馆助手脚本已加载','demo')}$(()=>{errorCatched(o)()}),$(window).on('pagehide',()=>{console.info('[demo] 酒馆助手脚本已卸载')});
+//# sourceMappingURL=index.js.map
