@@ -1,34 +1,41 @@
-node_modules
+# 发布仓库白名单：只放行预设管理工具的构建与自动更新必需路径。
+# 与工作区其他内容（docs/、.agents/、skills/、示例、模板、凭据、协作文档、临时产物）
+# 物理隔离：git add -A 永远看不到白名单之外的文件，无需靠人工逐条剔除。
+/*
+!/src/
+!/dist/
+!/config/
+!/tools/
+!/types/
+!/util/
+!/.github/
+!/package.json
+!/pnpm-lock.yaml
+!/pnpm-workspace.yaml
+!/tsconfig.json
+!/postcss.config.js
+!/eslint.config.mjs
+!/.prettierrc
+!/.prettierignore
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/LICENSE
 
+# 白名单目录内的本地 / 生成产物
+node_modules/
 .DS_Store
 Thumbs.db
-
 *.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
 types/auto-imports.d.ts
 types/components.d.ts
-
 temp/
 shots/
 _archive/
 .secrets/
 *.zip
-
-# 本地工作区与协作内容不进发布仓库（线上应为 404）
 AGENTS.md
 DESIGN.md
 BOOTSTRAP.md
 todo.md
 qa/
-docs/
-.agents/
-templates/
-scripts/
-examples/
-.vscode/
-.mcp.json
-.editorconfig
