@@ -1,0 +1,159 @@
+/* 预设管理工具：统一图标间距与垂直居中，全部由 token 管理，不使用基线补偿 */
+:root {
+  --pm-icon-size: 18px;
+  --pm-icon-gap: 6px;
+  --pm-icon-font-size: calc(var(--mainFontSize, 14px) * 1.05);
+  --pm-controls-padding: 4px;
+  --pm-controls-column: calc(var(--pm-icon-size) * 3 + var(--pm-icon-gap) * 2 + var(--pm-controls-padding) * 2);
+  --pm-tokens-column: 48px;
+  --pm-name-icon-gap: 4px;
+  --pm-name-line-height: 1.2;
+  --pm-menu-width: 136px;
+  --pm-menu-item-height: 30px;
+  --pm-menu-font-size: calc(var(--mainFontSize, 14px) * 0.95);
+  --pm-menu-radius: 6px;
+  --pm-menu-gap: 2px;
+  --pm-menu-padding: 4px;
+  --pm-menu-icon-gap: 8px;
+  --pm-menu-z: 10000;
+}
+
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt {
+  grid-template-columns: minmax(0, 4fr) var(--pm-controls-column) var(--pm-tokens-column);
+  align-items: center;
+  column-gap: var(--pm-icon-gap);
+}
+
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .completion_prompt_manager_prompt_name {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  gap: var(--pm-name-icon-gap);
+  min-width: 0;
+  line-height: var(--pm-name-line-height);
+}
+
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .completion_prompt_manager_prompt_name > .fa-solid,
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .completion_prompt_manager_prompt_name > small {
+  flex: 0 0 auto;
+  margin-left: 0;
+  vertical-align: unset;
+}
+
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .completion_prompt_manager_prompt_name > a,
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .completion_prompt_manager_prompt_name > span:not(.fa-solid) {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--pm-icon-gap);
+  height: var(--pm-icon-size);
+  font-size: var(--pm-icon-font-size);
+  line-height: 1;
+}
+
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > span {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 var(--pm-icon-size);
+  width: var(--pm-icon-size);
+  height: var(--pm-icon-size);
+  margin-left: 0;
+  line-height: 1;
+  opacity: 0.4;
+  cursor: pointer;
+  filter: drop-shadow(0 0 2px black);
+  transition: opacity var(--animation-duration-2x, 0.2s) ease-in-out;
+}
+
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > span:hover {
+  opacity: 1;
+}
+
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > span.pm-tool-disabled {
+  opacity: 0.16;
+  cursor: default;
+}
+
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > span.pm-tool-disabled:hover {
+  opacity: 0.16;
+}
+
+.pm-tools-menu {
+  position: fixed;
+  z-index: var(--pm-menu-z);
+  min-width: var(--pm-menu-width);
+  max-width: min(240px, calc(100vw - 16px));
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-menu-gap);
+  padding: var(--pm-menu-padding);
+  overflow-x: hidden;
+  overflow-y: auto;
+  background-color: var(--SmartThemeBlurTintColor, #1e1e1e);
+  color: var(--SmartThemeBodyColor, #eee);
+  border: 1px solid var(--SmartThemeBorderColor, #444);
+  border-radius: var(--pm-menu-radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  font-size: var(--pm-menu-font-size);
+}
+
+.pm-tools-menu-header {
+  padding: 2px 8px 4px;
+  font-size: 0.9em;
+  color: var(--white50a, #999);
+  border-bottom: 1px solid var(--SmartThemeBorderColor, #444);
+}
+
+.pm-tools-menu-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--pm-menu-icon-gap);
+  width: 100%;
+  min-height: var(--pm-menu-item-height);
+  padding: 0 8px;
+  border: 0;
+  border-radius: calc(var(--pm-menu-radius) - 2px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pm-tools-menu-item:hover:not(:disabled) {
+  background: var(--black30a, rgba(255, 255, 255, 0.12));
+}
+
+.pm-tools-menu-item:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.pm-tools-menu-item.pm-tools-danger {
+  color: var(--fullred, #e05252);
+}
+
+.pm-tools-menu-icon {
+  flex: 0 0 auto;
+  width: 1em;
+  text-align: center;
+}
+
+.pm-tools-menu-label {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
