@@ -12,6 +12,7 @@ dump_schema.ts
 tavern_sync.mjs
 tavern_sync.yaml
 slash_command.txt
+docs/reference/slash_command.txt
 tailwind.css
 示例
 初始模板
