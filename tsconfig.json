@@ -42,7 +42,6 @@
   },
   "include": [
     "types",
-    "templates",
     "examples",
     "src",
     "util",

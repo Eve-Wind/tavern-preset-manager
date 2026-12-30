@@ -89,6 +89,7 @@ export default [
     'release/dist/**',
     'node_modules/**',
     'types/**',
+    'docs/reference/SillyTavern-1.16.0/**',
     'eslint.config.mjs',
     'postcss.config.js',
     'config/webpack.config.ts',

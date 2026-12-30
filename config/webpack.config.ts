@@ -53,6 +53,7 @@ function glob_script_files() {
   const results: string[] = [];
 
   fs.globSync(`{examples,src}/**/index.{ts,tsx,js,jsx}`)
+    .filter(file => !file.replace(/\\/g, '/').includes('/_templates/'))
     .filter(
       file => process.env.CI !== 'true' || !fs.readFileSync(path.join(ROOT, file)).includes('@no-ci'),
     )
