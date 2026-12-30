@@ -7,7 +7,7 @@
  *   node tools/install-to-tavern.mjs          # 默认 dev：本地 5500 实时开发链接
  *   node tools/install-to-tavern.mjs --cdn    # GitHub CDN 自动更新链接（仓库推送后使用）
  *
- * 安装前自动备份 settings.json 到 temp/settings.backup.json。
+ * 安装前自动备份 settings.json 到 scripts/backup/settings.backup.json。
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SETTINGS = 'D:/Games/SillyTavern/SillyTavern/data/default-user/settings.json';
-const BACKUP = resolve(ROOT, 'temp/settings.backup.json');
+const BACKUP = resolve(ROOT, 'scripts/backup/settings.backup.json');
 const README = resolve(ROOT, 'src/preset-manager/README.md');
 const SCRIPT_NAME = '预设管理工具';
 const LEGACY_NAME = '[改版]预设更多按钮';
