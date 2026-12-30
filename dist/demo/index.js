@@ -1,2 +1,0 @@
-function o(){console.info('[demo] 酒馆助手脚本已加载'),toastr.success('酒馆助手脚本已加载','demo')}$(()=>{errorCatched(o)()}),$(window).on('pagehide',()=>{console.info('[demo] 酒馆助手脚本已卸载')});
-//# sourceMappingURL=index.js.map

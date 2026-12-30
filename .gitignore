@@ -1,9 +1,9 @@
-# 发布仓库白名单：只放行预设管理工具的构建与自动更新必需路径。
+# 发布仓库白名单：只放行具体脚本目录与构建/自动更新必需文件。
 # 与工作区其他内容（docs/、.agents/、skills/、示例、模板、凭据、协作文档、临时产物）
 # 物理隔离：git add -A 永远看不到白名单之外的文件，无需靠人工逐条剔除。
 /*
-!/src/
-!/dist/
+!/src/preset-manager/
+!/dist/preset-manager/
 !/config/
 !/tools/
 !/types/
@@ -19,7 +19,6 @@
 !/.prettierignore
 !/.gitignore
 !/.gitattributes
-!/README.md
 !/LICENSE
 
 # 白名单目录内的本地 / 生成产物
@@ -35,6 +34,7 @@ _archive/
 .secrets/
 *.zip
 AGENTS.md
+README.md
 DESIGN.md
 BOOTSTRAP.md
 todo.md

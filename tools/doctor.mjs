@@ -95,7 +95,13 @@ try {
 // 5b. 发布白名单与自动打包工作流（结构性防止工作区内容误传）
 try {
   const ignore = readFileSync(resolve(ROOT, '.gitignore'), 'utf-8');
-  const hasWhitelist = /^\/\*$/m.test(ignore) && /^!\/src\/$/m.test(ignore) && /^!\/dist\/$/m.test(ignore);
+  const hasWhitelist =
+    /^\/\*$/m.test(ignore) &&
+    /^!\/src\/[^/]+\/$/m.test(ignore) &&
+    /^!\/dist\/[^/]+\/$/m.test(ignore) &&
+    !/^!\/src\/$/m.test(ignore) &&
+    !/^!\/dist\/$/m.test(ignore) &&
+    !/^!\/README\.md$/m.test(ignore);
   const hasWorkflow = existsSync(resolve(ROOT, '.github/workflows/bundle.yaml'));
   check(
     '发布白名单与自动打包',
