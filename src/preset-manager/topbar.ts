@@ -15,6 +15,9 @@ import { openTopbarMenu } from './menu';
 const MAX_HITS = 40;
 const SEARCH_DIALOG_CLASS = 'pm-tools-search-dialog';
 let $popup: JQuery<HTMLElement> | null = null;
+let $savedHeader: JQuery<HTMLElement> | null = null;
+let $savedFooter: JQuery<HTMLElement> | null = null;
+let stickyCleanup: (() => void) | null = null;
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"]/g, char => {
@@ -163,6 +166,8 @@ export function installTopbar(): void {
     const $header = $range.children(HEADER_SELECTOR).first();
     const $footer = $range.children(FOOTER_SELECTOR).first();
     if ($header.length === 0 || $footer.length === 0) return;
+    $savedHeader = $header;
+    $savedFooter = $footer;
     $bar.append($header, $footer);
     $range.prepend($bar);
   }
@@ -201,13 +206,41 @@ export function installTopbar(): void {
     while (root && !/(auto|scroll)/.test(getComputedStyle(root).overflowY)) {
       root = root.parentElement;
     }
-    $(root ?? window).on('scroll', () => syncStickyState(bar));
-    $(window).on('resize', () => syncStickyState(bar));
+    const scrollTarget = $(root ?? window);
+    const onScroll = () => syncStickyState(bar);
+    scrollTarget.on('scroll', onScroll);
+    $(window).on('resize', onScroll);
     const panelEl = document.querySelector(PANEL_SELECTOR);
+    let stickyObserver: MutationObserver | null = null;
     if (panelEl) {
-      new MutationObserver(() => syncStickyState(bar)).observe(panelEl, { attributes: true, attributeFilter: ['class'] });
+      stickyObserver = new MutationObserver(() => syncStickyState(bar));
+      stickyObserver.observe(panelEl, { attributes: true, attributeFilter: ['class'] });
     }
     requestAnimationFrame(() => syncStickyState(bar));
     setTimeout(() => syncStickyState(bar), 400);
+    stickyCleanup = () => {
+      scrollTarget.off('scroll', onScroll);
+      $(window).off('resize', onScroll);
+      stickyObserver?.disconnect();
+      stickyCleanup = null;
+    };
   }
+}
+
+/** 卸载时把原生 header / footer 放回 .range-block，移除吸顶包装与工具栏按钮 */
+export function uninstallTopbar(): void {
+  stickyCleanup?.();
+  const $range = $(PANEL_SELECTOR).find('.range-block').first();
+  const $bar = $range.children(`.${STICKY_BAR_CLASS}`).first();
+  const $header = $savedHeader?.length ? $savedHeader : $bar.children(HEADER_SELECTOR).first();
+  const $footer = $savedFooter?.length ? $savedFooter : $bar.children(FOOTER_SELECTOR).first();
+
+  $footer.find('.pm-tools-bar-actions').remove();
+  if ($header.length || $footer.length) {
+    $range.prepend($header, $footer);
+  }
+  $bar.remove();
+  $(PANEL_SELECTOR).find(`.${STICKY_BAR_CLASS}`).remove();
+  $savedHeader = null;
+  $savedFooter = null;
 }

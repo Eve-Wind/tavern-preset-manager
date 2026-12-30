@@ -360,3 +360,20 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* 预设 / 条目位置选择器：长列表在菜单内滚动，标题吸顶 */
+.pm-tools-menu.pm-tools-picker {
+  min-width: 180px;
+  max-width: min(280px, calc(100vw - 16px));
+}
+
+.pm-tools-menu.pm-tools-picker .pm-tools-menu-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: var(--SmartThemeBlurTintColor, #1e1e1e);
+}
+
+.pm-tools-menu.pm-tools-picker .pm-tools-menu-item {
+  min-height: 28px;
+}

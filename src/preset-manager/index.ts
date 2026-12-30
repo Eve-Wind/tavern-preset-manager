@@ -15,7 +15,13 @@ import {
   VERSION_URL,
 } from './config';
 import { closeMoreMenu, openMoreMenu } from './menu';
-import { closeSearch, installTopbar } from './topbar';
+import { closeSearch, installTopbar, uninstallTopbar } from './topbar';
+
+/** 保存每行控件区的原生子节点，供脚本停用时无损还原 */
+const originalChildren = new WeakMap<HTMLElement, JQuery<HTMLElement>>();
+let destroyed = false;
+let watchdogTimer: number | null = null;
+let watchdogObserver: MutationObserver | null = null;
 
 function installStyle(): void {
   if ($(`#${STYLE_ID}`).length > 0) return;
@@ -26,7 +32,9 @@ function installStyle(): void {
 }
 
 function rebuildControls(): void {
+  if (destroyed) return;
   observer.disconnect();
+  debouncedRebuild.cancel();
   closeMoreMenu();
 
   $(ROW_SELECTOR).each((_index, row) => {
@@ -35,6 +43,11 @@ function rebuildControls(): void {
     if (!promptId) return;
     const $controls = $row.find(CONTROLS_SELECTOR);
     if ($controls.length === 0) return;
+
+    const controls = $controls[0];
+    if (!originalChildren.has(controls)) {
+      originalChildren.set(controls, $controls.children().detach());
+    }
 
     // 保留原生开关与原生编辑铅笔（含其原生事件），其余旧版按钮/占位统一清空
     const $toggle = $controls.children(TOGGLE_SELECTOR).detach();
@@ -55,7 +68,7 @@ function rebuildControls(): void {
         .appendTo($controls);
     }
 
-    // 更多：统一打开菜单（横向省略号）
+    // 更多：统一打开菜单（横向省略号）；再次点击同一锚点则收起菜单
     $('<span></span>')
       .attr({ title: '更多', 'data-pm-tools': 'more' })
       .addClass('fa-solid fa-ellipsis fa-xs')
@@ -74,6 +87,58 @@ function rebuildControls(): void {
   if (panel) observer.observe(panel, { childList: true, subtree: true });
 }
 
+/** 及时回收：还原原生 DOM、样式、菜单与事件，免去刷新页面才能关闭脚本 */
+function destroy(): void {
+  if (destroyed) return;
+  destroyed = true;
+
+  if (watchdogTimer !== null) {
+    window.clearInterval(watchdogTimer);
+    watchdogTimer = null;
+  }
+  watchdogObserver?.disconnect();
+  watchdogObserver = null;
+
+  debouncedRebuild.cancel();
+  observer.disconnect();
+  closeMoreMenu();
+  closeSearch();
+  uninstallTopbar();
+
+  $(`[${MANAGED_ATTR}]`).each((_index, el) => {
+    const $controls = $(el);
+    const backup = originalChildren.get(el);
+    $controls.empty();
+    if (backup) $controls.append(backup);
+    $controls.removeAttr(MANAGED_ATTR);
+  });
+
+  $(`#${STYLE_ID}`).remove();
+  $(window).off('pagehide', onPageHide);
+}
+
+/** 监听自身 iframe 从父文档移除，触发即时回收（酒馆助手关闭/重载脚本时） */
+function installUnloadWatchdog(): void {
+  const frame = window.frameElement as HTMLIFrameElement | null;
+  const iframeId = (window as Window & { __TH_IFRAME_ID?: string }).__TH_IFRAME_ID
+    || frame?.id
+    || window.name;
+  const parentDoc = window.parent.document;
+  const isAlive = (): boolean => {
+    if (frame && !frame.isConnected) return false;
+    return Boolean(iframeId && parentDoc.getElementById(iframeId));
+  };
+  const check = (): void => {
+    if (!isAlive()) destroy();
+  };
+
+  watchdogTimer = window.setInterval(check, 200);
+  if (parentDoc.body) {
+    watchdogObserver = new MutationObserver(check);
+    watchdogObserver.observe(parentDoc.body, { childList: true });
+  }
+}
+
 async function checkUpdate(): Promise<void> {
   try {
     const resp = await fetch(`${VERSION_URL}?t=${Date.now()}`, { cache: 'no-store' });
@@ -90,6 +155,9 @@ async function checkUpdate(): Promise<void> {
 
 const debouncedRebuild = _.debounce(rebuildControls, 120);
 const observer = new MutationObserver(debouncedRebuild);
+function onPageHide(): void {
+  destroy();
+}
 
 $(() => {
   installStyle();
@@ -97,10 +165,7 @@ $(() => {
   void loadReadme(README_URL).catch(() => false);
   void checkUpdate();
   rebuildControls();
+  installUnloadWatchdog();
 });
 
-$(window).on('pagehide', () => {
-  closeMoreMenu();
-  closeSearch();
-  observer.disconnect();
-});
+$(window).on('pagehide', onPageHide);

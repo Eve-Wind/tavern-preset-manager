@@ -4,9 +4,9 @@ import {
   deletePrompt,
   duplicatePrompt,
   getFooterSelectedPromptId,
-  getMovablePresetNames,
+  getMoveTargetPresetNames,
+  getPresetPromptEntries,
   moveDown,
-  moveToPosition,
   moveToPreset,
   moveUp,
   resetPromptOrder,
@@ -24,13 +24,18 @@ type MenuItem = {
 };
 
 let $menu: JQuery<HTMLElement> | null = null;
+let activeAnchorKey: string | null = null;
+let activeAnchor: HTMLElement | null = null;
+/** 当前操作链的锚点，菜单项切换子菜单时沿用（不随 destroyMenu 清空） */
+let menuAnchor: HTMLElement | null = null;
 let closeHandler: ((event: MouseEvent) => void) | null = null;
 let keyHandler: ((event: KeyboardEvent) => void) | null = null;
 
 function destroyMenu(): void {
+  activeAnchorKey = null;
+  activeAnchor = null;
   $menu?.remove();
   $menu = null;
-  $('[data-pm-tools-anchor]').removeAttr('data-pm-tools-anchor');
   if (closeHandler) {
     window.parent.document.removeEventListener('mousedown', closeHandler, true);
     closeHandler = null;
@@ -53,7 +58,7 @@ function baseItems(promptId: string): MenuItem[] {
       ? []
       : [
           { label: '复制', icon: 'fa-copy', title: '复制此条目', action: () => duplicatePrompt(promptId) },
-          { label: '移动', icon: 'fa-right-left', title: '移动条目位置或到其他预设', action: () => showMoveMenu(promptId) },
+          { label: '移动', icon: 'fa-right-left', title: '移动到其他预设或指定位置', action: () => showPresetPicker(promptId) },
           { label: '删除', icon: 'fa-trash', title: '删除此条目', danger: true, action: () => deletePrompt(promptId) },
         ]),
   ];
@@ -107,61 +112,98 @@ function positionMenu(anchor: HTMLElement): void {
     .css({ top: `${Math.max(margin, top)}px`, left: `${left}px` });
 }
 
-function showMoveMenu(promptId: string): void {
-  destroyMenu();
-  const items: MenuItem[] = [
-    {
-      label: '移动到指定位置…',
-      icon: 'fa-arrows-up-down',
-      action: async () => {
-        const prompts = getPreset('in_use').prompts;
-        const current = prompts.findIndex(prompt => prompt.id === promptId) + 1;
-        const raw = await SillyTavern.callGenericPopup(
-          `输入目标序号（1 ~ ${prompts.length}）：`,
-          SillyTavern.POPUP_TYPE.INPUT,
-          String(current),
-        );
-        const parsed = Number(raw);
-        if (!raw || !Number.isInteger(parsed) || parsed < 1 || parsed > prompts.length) return;
-        await moveToPosition(promptId, parsed);
-      },
-    },
-  ];
-  const presetNames = getMovablePresetNames();
-  if (presetNames.length > 0) {
+/** 第一步：选择可滚动的目标预设列表（含当前预设） */
+function showPresetPicker(promptId: string): void {
+  const current = getLoadedPresetName();
+  const items: MenuItem[] = getMoveTargetPresetNames().map(name => ({
+    label: name === current ? `${name}（当前）` : name,
+    icon: name === current ? 'fa-location-dot' : 'fa-folder-arrow-right',
+    title: `移动到「${name}」`,
+    action: () => showMoveStepMenu(promptId, name),
+  }));
+  createMenu(items, '选择目标预设', 'pm-tools-picker');
+}
+
+/** 第二步：直接移动，或选择目标预设中的指定条目位置 */
+function showMoveStepMenu(promptId: string, targetName: string): void {
+  const items: MenuItem[] = [];
+  if (targetName !== getLoadedPresetName()) {
     items.push({
-      label: '移动到其他预设…',
-      icon: 'fa-folder-arrow-right',
-      action: () => showPresetPicker(promptId),
+      label: '直接移动到此预设',
+      icon: 'fa-arrow-right',
+      title: `追加到「${targetName}」末尾`,
+      action: () => moveToPreset(promptId, targetName),
     });
   }
-  createMenu(items, '移动条目', promptId);
+  items.push({
+    label: '移动到指定条目位置…',
+    icon: 'fa-list-ol',
+    title: '选择目标条目的上方或下方',
+    action: () => showEntryPicker(promptId, targetName),
+  });
+  createMenu(items, `目标：${targetName}`, 'pm-tools-picker');
 }
 
-function showPresetPicker(promptId: string): void {
-  destroyMenu();
-  const items: MenuItem[] = getMovablePresetNames().map(name => ({
-    label: name,
-    icon: 'fa-arrow-right',
-    title: `移动到「${name}」`,
-    action: () => moveToPreset(promptId, name),
+/** 第三步：目标预设中的条目列表 */
+function showEntryPicker(promptId: string, targetName: string): void {
+  const entries = getPresetPromptEntries(targetName);
+  const items: MenuItem[] = entries.map((entry, index) => ({
+    label: `${index + 1}. ${entry.name}`,
+    icon: 'fa-grip-lines',
+    title: `选择「${entry.name}」`,
+    action: () => showPlacementMenu(promptId, targetName, entry),
   }));
-  createMenu(items, '选择目标预设', promptId);
+  createMenu(items, `「${targetName}」的条目`, 'pm-tools-picker');
 }
 
-function openMenu(anchor: HTMLElement, items: MenuItem[], header?: string, menuId = MENU_ID, anchorKey = ''): void {
+/** 第四步：选择插入到目标条目的上方 / 下方 */
+function showPlacementMenu(promptId: string, targetName: string, anchor: { id: string; name: string }): void {
+  const items: MenuItem[] = [
+    {
+      label: `移动到「${anchor.name}」上方`,
+      icon: 'fa-arrow-up',
+      action: () => moveToPreset(promptId, targetName, { anchorId: anchor.id, place: 'before' }),
+    },
+    {
+      label: `移动到「${anchor.name}」下方`,
+      icon: 'fa-arrow-down',
+      action: () => moveToPreset(promptId, targetName, { anchorId: anchor.id, place: 'after' }),
+    },
+  ];
+  createMenu(items, `插入位置 · ${targetName}`, 'pm-tools-picker');
+}
+
+function openMenu(
+  anchor: HTMLElement,
+  items: MenuItem[],
+  header: string | undefined,
+  menuId: string,
+  anchorKey: string,
+  extraClass = '',
+): void {
   destroyMenu();
   $menu = $('<div></div>')
     .attr('id', menuId)
     .attr('role', 'menu')
-    .addClass('pm-tools-menu')
+    .addClass(`pm-tools-menu ${extraClass}`.trim())
     .append(renderItems(items, header))
     .appendTo($('body'));
 
-  if (anchorKey) $(anchor).attr('data-pm-tools-anchor', anchorKey);
+  activeAnchorKey = anchorKey;
+  activeAnchor = anchor;
+  menuAnchor = anchor;
+  $('[data-pm-tools-anchor]').removeAttr('data-pm-tools-anchor');
+  $(anchor).attr('data-pm-tools-anchor', anchorKey);
+
+  // 菜单虽由 iframe 脚本创建，但挂载在父文档 body 上；若点击冒泡到父文档 html，
+  // 会命中酒馆「点击非抽屉区域自动收起未固定抽屉」的逻辑，导致 AI 响应配置面板被收起。
+  $menu.on('mousedown touchstart click', event => event.stopPropagation());
 
   closeHandler = event => {
-    if ($menu && !$menu[0].contains(event.target as Node)) {
+    const target = event.target as Node;
+    // 点击当前锚点（省略号）时留给 click 的 toggle 逻辑，避免 mousedown 先销毁导致重复展开
+    if (activeAnchor && activeAnchor.contains(target)) return;
+    if ($menu && !$menu[0].contains(target)) {
       destroyMenu();
     }
   };
@@ -173,16 +215,26 @@ function openMenu(anchor: HTMLElement, items: MenuItem[], header?: string, menuI
   positionMenu(anchor);
 }
 
-function createMenu(items: MenuItem[], header: string, promptId: string): void {
-  const anchor = $(`[data-pm-tools-anchor="${promptId}"]`)[0] as HTMLElement | undefined;
-  if (anchor) openMenu(anchor, items, header, MENU_ID, promptId);
+function createMenu(items: MenuItem[], header: string, extraClass = ''): void {
+  const anchor = menuAnchor?.isConnected
+    ? menuAnchor
+    : ($('[data-pm-tools-anchor]')[0] as HTMLElement | undefined);
+  if (anchor) openMenu(anchor, items, header, MENU_ID, anchor.getAttribute('data-pm-tools-anchor') ?? '', extraClass);
 }
 
 export function openMoreMenu(anchor: HTMLElement, promptId: string): void {
+  if (activeAnchorKey === promptId) {
+    destroyMenu();
+    return;
+  }
   openMenu(anchor, baseItems(promptId), undefined, MENU_ID, promptId);
 }
 
 export function openTopbarMenu(anchor: HTMLElement): void {
+  if (activeAnchorKey === '__topbar__') {
+    destroyMenu();
+    return;
+  }
   const items: MenuItem[] = [
     {
       label: '取消链接',

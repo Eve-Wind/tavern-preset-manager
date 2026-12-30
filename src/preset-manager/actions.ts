@@ -92,27 +92,42 @@ export async function deletePrompt(promptId: string): Promise<void> {
   });
 }
 
-/** 将条目移动到当前预设中的指定位置（1 起算） */
-export async function moveToPosition(promptId: string, targetPosition: number): Promise<void> {
-  await mutatePrompt(promptId, (prompts, index) => {
-    const target = Math.max(0, Math.min(prompts.length - 1, targetPosition - 1));
-    if (target === index) return false;
-    const [item] = prompts.splice(index, 1);
-    prompts.splice(target, 0, item);
-    return true;
-  });
+/** 移动目标：直接追加，或插入到指定锚点条目的上方 / 下方 */
+export type MovePlacement = { anchorId: string; place: 'before' | 'after' };
+
+/** 可作为「移动」目标的预设名（含当前预设，用于在当前预设内按条目定位） */
+export function getMoveTargetPresetNames(): string[] {
+  return getPresetNames().filter(name => name !== 'in_use');
 }
 
-/** 列出可作为「移动」目标的其他预设名 */
-export function getMovablePresetNames(): string[] {
-  const loaded = getLoadedPresetName();
-  return getPresetNames().filter(name => name !== loaded && name !== 'in_use');
+/** 目标预设中的条目摘要，按预设内顺序展示 */
+export function getPresetPromptEntries(presetName: string): { id: string; name: string }[] {
+  return getPreset(presetName).prompts.map(prompt => ({ id: prompt.id, name: prompt.name }));
 }
 
-/** 将条目移动到另一个预设：目标预设追加副本，当前预设移除原条目 */
-export async function moveToPreset(promptId: string, targetPresetName: string): Promise<void> {
+/** 将条目移动到目标预设：可追加到末尾，或插入到某个条目的上方 / 下方 */
+export async function moveToPreset(promptId: string, targetPresetName: string, placement?: MovePlacement): Promise<void> {
   const source = findPrompt(promptId);
   if (!source || isNativePrompt(source)) return;
+
+  if (targetPresetName === getLoadedPresetName()) {
+    await mutatePrompt(promptId, (prompts, index) => {
+      const [item] = prompts.splice(index, 1);
+      if (!placement) {
+        prompts.push(item);
+        return true;
+      }
+      const anchor = prompts.findIndex(prompt => prompt.id === placement.anchorId);
+      if (anchor === -1) {
+        prompts.splice(index, 0, item);
+        return false;
+      }
+      prompts.splice(anchor + (placement.place === 'after' ? 1 : 0), 0, item);
+      return true;
+    });
+    return;
+  }
+
   const target = getPreset(targetPresetName);
   if (target.prompts.some(prompt => prompt.id === source.id)) return;
   const moved: PresetPrompt = {
@@ -122,6 +137,13 @@ export async function moveToPreset(promptId: string, targetPresetName: string): 
   await updatePresetWith(
     targetPresetName,
     preset => {
+      if (placement) {
+        const anchor = preset.prompts.findIndex(prompt => prompt.id === placement.anchorId);
+        if (anchor !== -1) {
+          preset.prompts.splice(anchor + (placement.place === 'after' ? 1 : 0), 0, moved);
+          return preset;
+        }
+      }
       preset.prompts.push(moved);
       return preset;
     },
