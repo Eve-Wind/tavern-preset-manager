@@ -1,6 +1,5 @@
 import styleText from './style.css?raw';
-import { checkMinimumVersion, compareVersion } from './utils';
-import { loadReadme } from '@util/script';
+import { checkMinimumVersion } from './utils';
 import {
   CONTROLS_SELECTOR,
   EDIT_SELECTOR,
@@ -10,13 +9,10 @@ import {
   menuHooks,
   menuState,
   MIN_TAVERN_HELPER_VERSION,
-  README_URL,
   ROW_SELECTOR,
   SCRIPT_NAME,
   STYLE_ID,
   TOGGLE_SELECTOR,
-  VERSION,
-  VERSION_URL,
 } from './config';
 import { closeMoreMenu, openMoreMenu } from './menu';
 import { closeSearch, destroyView, installTopbar, installViewListeners, syncView, uninstallTopbar, viewState } from './topbar';
@@ -153,20 +149,6 @@ function installUnloadWatchdog(): void {
   }
 }
 
-async function checkUpdate(): Promise<void> {
-  try {
-    const resp = await fetch(`${VERSION_URL}?t=${Date.now()}`, { cache: 'no-store' });
-    if (!resp.ok) return;
-    const info = (await resp.json()) as { version?: string };
-    if (info.version && compareVersion(info.version, VERSION) > 0) {
-      console.info(`[${SCRIPT_NAME}] 发现新版本 ${info.version}，当前 ${VERSION}；使用自动更新链接重新加载即可升级。`);
-      toastr.info(`发现新版本 ${info.version}，重载脚本即可更新`, SCRIPT_NAME);
-    }
-  } catch (error) {
-    console.debug(`[${SCRIPT_NAME}] 版本检查跳过`, error);
-  }
-}
-
 const debouncedRebuild = _.debounce(rebuildControls, 120);
 /** 菜单关闭或视图同步结束后调度补跑；debounce 保证不会与正在进行的重建递归 */
 menuHooks.onClose = () => {
@@ -197,8 +179,6 @@ function onPageHide(): void {
 $(() => {
   installStyle();
   checkMinimumVersion(MIN_TAVERN_HELPER_VERSION, SCRIPT_NAME);
-  void loadReadme(README_URL).catch(() => false);
-  void   checkUpdate();
   installViewListeners();
   rebuildControls();
   installUnloadWatchdog();

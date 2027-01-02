@@ -1,9 +1,6 @@
 export const SCRIPT_NAME = '预设管理工具';
 export const VERSION = '1.2.0';
 export const REPO = 'Eve-Wind/tavern-preset-manager';
-export const CDN_BASE = `https://testingcf.jsdelivr.net/gh/${REPO}`;
-export const README_URL = `${CDN_BASE}/src/preset-manager/README.md`;
-export const VERSION_URL = `${CDN_BASE}/src/preset-manager/version.json`;
 export const MIN_TAVERN_HELPER_VERSION = '3.4.4';
 
 export const STYLE_ID = `pm-tools-style-${SCRIPT_NAME}`;
