@@ -78,7 +78,7 @@ export default [
   },
   // 调试与安装脚本运行在 Node 环境，允许引入 Node 内置模块
   {
-    files: ['scripts/**/*.mjs', 'tools/**/*.mjs'],
+    files: ['scripts/**/*.mjs', 'tools/**/*.mjs', 'src/preset-manager/tools/**/*.mjs'],
     rules: {
       'import-x/no-nodejs-modules': 'off',
     },

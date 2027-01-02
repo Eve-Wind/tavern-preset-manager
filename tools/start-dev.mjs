@@ -3,7 +3,7 @@
  * 一键启动开发态链路（幂等）：5500 静态服务 + pnpm watch（含 6621 热重载广播）。
  *
  * 用法：node tools/start-dev.mjs
- * 已运行的端口不会重复启动。启动后用 node tools/doctor.mjs 体检。
+ * 已运行的端口不会重复启动。启动后用 node src/preset-manager/tools/doctor.mjs 体检。
  */
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';

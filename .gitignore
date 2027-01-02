@@ -2,22 +2,13 @@
 # 与工作区其他内容（docs/、.agents/、skills/、示例、模板、凭据、协作文档、临时产物）
 # 物理隔离：git add -A 永远看不到白名单之外的文件，无需靠人工逐条剔除。
 /*
-!/src/
-/src/*
 !/src/preset-manager/
-!/src/preset-manager/**
 !/dist/preset-manager/
-!/dist/preset-manager/**
 !/config/
-!/config/**
 !/tools/
-!/tools/**
 !/types/
-!/types/**
 !/util/
-!/util/**
 !/.github/
-!/.github/**
 !/package.json
 !/pnpm-lock.yaml
 !/pnpm-workspace.yaml
@@ -31,6 +22,7 @@
 !/LICENSE
 
 # 白名单目录内的本地 / 生成产物
+src/preset-manager/tools/
 node_modules/
 .DS_Store
 Thumbs.db
