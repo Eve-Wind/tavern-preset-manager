@@ -4,7 +4,11 @@ import { loadReadme } from '@util/script';
 import {
   CONTROLS_SELECTOR,
   EDIT_SELECTOR,
+  INSTANCE_ATTR,
+  INSTANCE_ID,
   MANAGED_ATTR,
+  menuHooks,
+  menuState,
   MIN_TAVERN_HELPER_VERSION,
   README_URL,
   ROW_SELECTOR,
@@ -15,7 +19,7 @@ import {
   VERSION_URL,
 } from './config';
 import { closeMoreMenu, openMoreMenu } from './menu';
-import { closeSearch, installTopbar, uninstallTopbar } from './topbar';
+import { closeSearch, destroyView, installTopbar, installViewListeners, syncView, uninstallTopbar, viewState } from './topbar';
 
 /** 保存每行控件区的原生子节点，供脚本停用时无损还原 */
 const originalChildren = new WeakMap<HTMLElement, JQuery<HTMLElement>>();
@@ -27,14 +31,22 @@ function installStyle(): void {
   if ($(`#${STYLE_ID}`).length > 0) return;
   $('<style></style>')
     .attr('id', STYLE_ID)
+    .attr(INSTANCE_ATTR, INSTANCE_ID)
     .text(styleText)
     .appendTo($('head'));
 }
 
 function rebuildControls(): void {
   if (destroyed) return;
+  // 菜单可见时只记账、不重建：否则延迟重建会误关刚打开的子菜单；
+  // 菜单真正关闭后由 menuHooks.onClose 补跑，绝不把重绘事件丢掉
+  if (menuState.open) {
+    menuState.pendingRebuild = true;
+    return;
+  }
   observer.disconnect();
   debouncedRebuild.cancel();
+  menuState.pendingRebuild = false;
   closeMoreMenu();
 
   $(ROW_SELECTOR).each((_index, row) => {
@@ -45,28 +57,20 @@ function rebuildControls(): void {
     if ($controls.length === 0) return;
 
     const controls = $controls[0];
-    if (!originalChildren.has(controls)) {
-      originalChildren.set(controls, $controls.children().detach());
+    let $original = originalChildren.get(controls);
+    if (!$original) {
+      $original = $controls.children().detach();
+      originalChildren.set(controls, $original);
     }
 
-    // 保留原生开关与原生编辑铅笔（含其原生事件），其余旧版按钮/占位统一清空
-    const $toggle = $controls.children(TOGGLE_SELECTOR).detach();
-    const $nativeEdit = $controls.children(EDIT_SELECTOR).detach();
+    // 从备份中取出原生开关与编辑铅笔（含其原生事件），其余旧版按钮/占位统一清空
+    const $toggle = $original.filter(TOGGLE_SELECTOR);
+    const $nativeEdit = $original.filter(EDIT_SELECTOR);
     $controls.empty();
 
-    // 编辑：原生已有的铅笔沿用其既有事件；不可编辑的原生条目显示一致的禁用图标占位
-    if ($nativeEdit.length > 0) {
-      $nativeEdit.attr('title', '编辑').appendTo($controls);
-    } else {
-      $('<span></span>')
-        .attr({
-          title: '原生条目不可编辑',
-          'aria-disabled': 'true',
-          'data-pm-tools': 'edit-disabled',
-        })
-        .addClass('fa-solid fa-pencil fa-xs pm-tool-disabled')
-        .appendTo($controls);
-    }
+    // 编辑：只保留原生 isPromptEditAllowed() 渲染的铅笔（沿用其既有事件）；
+    // 酒馆默认不可编辑条目（marker 且非强制可编辑）本身无 edit-action，不补禁用铅笔占位
+    $nativeEdit.attr('title', '编辑').appendTo($controls);
 
     // 更多：统一打开菜单（横向省略号）；再次点击同一锚点则收起菜单
     $('<span></span>')
@@ -79,15 +83,16 @@ function rebuildControls(): void {
       .appendTo($controls);
 
     $toggle.appendTo($controls);
-    $controls.attr(MANAGED_ATTR, VERSION);
+    $controls.attr(MANAGED_ATTR, INSTANCE_ID).attr(INSTANCE_ATTR, INSTANCE_ID);
   });
 
   installTopbar();
+  syncView();
   const panel = $('#completion_prompt_manager')[0];
   if (panel) observer.observe(panel, { childList: true, subtree: true });
 }
 
-/** 及时回收：还原原生 DOM、样式、菜单与事件，免去刷新页面才能关闭脚本 */
+/** 及时回收：只还原本实例注入的 DOM、样式、菜单与事件，免去刷新页面才能关闭脚本 */
 function destroy(): void {
   if (destroyed) return;
   destroyed = true;
@@ -101,19 +106,26 @@ function destroy(): void {
 
   debouncedRebuild.cancel();
   observer.disconnect();
+  menuState.open = false;
+  menuState.pendingRebuild = false;
+  // 归还顶栏菜单借用的原生按钮，再拆吸顶栏、关搜索弹窗，最后按原备份还原每行控件
   closeMoreMenu();
-  closeSearch();
+  destroyView();
   uninstallTopbar();
+  closeSearch();
 
-  $(`[${MANAGED_ATTR}]`).each((_index, el) => {
+  $(`[${MANAGED_ATTR}="${INSTANCE_ID}"]`).each((_index, el) => {
     const $controls = $(el);
     const backup = originalChildren.get(el);
     $controls.empty();
     if (backup) $controls.append(backup);
-    $controls.removeAttr(MANAGED_ATTR);
+    $controls.removeAttr(MANAGED_ATTR).removeAttr(INSTANCE_ATTR);
   });
 
-  $(`#${STYLE_ID}`).remove();
+  const $style = $(`#${STYLE_ID}`);
+  if ($style.attr(INSTANCE_ATTR) === INSTANCE_ID) $style.remove();
+  // 兜底清扫本实例残留的自建节点，绝不触碰其他实例与原生节点
+  $(`[${INSTANCE_ATTR}="${INSTANCE_ID}"]`).not(`[${MANAGED_ATTR}]`).remove();
   $(window).off('pagehide', onPageHide);
 }
 
@@ -126,16 +138,18 @@ function installUnloadWatchdog(): void {
   const parentDoc = window.parent.document;
   const isAlive = (): boolean => {
     if (frame && !frame.isConnected) return false;
-    return Boolean(iframeId && parentDoc.getElementById(iframeId));
+    // 拿不到自身 iframe ID 时不误判为已卸载，避免刚开启就被 destroy()
+    if (!iframeId) return true;
+    return Boolean(parentDoc.getElementById(iframeId));
   };
   const check = (): void => {
     if (!isAlive()) destroy();
   };
 
   watchdogTimer = window.setInterval(check, 200);
-  if (parentDoc.body) {
+  if (parentDoc.documentElement) {
     watchdogObserver = new MutationObserver(check);
-    watchdogObserver.observe(parentDoc.body, { childList: true });
+    watchdogObserver.observe(parentDoc.documentElement, { childList: true });
   }
 }
 
@@ -154,7 +168,28 @@ async function checkUpdate(): Promise<void> {
 }
 
 const debouncedRebuild = _.debounce(rebuildControls, 120);
-const observer = new MutationObserver(debouncedRebuild);
+/** 菜单关闭或视图同步结束后调度补跑；debounce 保证不会与正在进行的重建递归 */
+menuHooks.onClose = () => {
+  if (destroyed || !menuState.pendingRebuild || menuState.open) return;
+  debouncedRebuild();
+};
+
+const observer = new MutationObserver(records => {
+  if (destroyed) return;
+  // 只响应节点增删（酒馆原生 render 会清空并重建整个管理器），忽略 class/title 等属性变动
+  if (!records.some(record => record.addedNodes.length > 0 || record.removedNodes.length > 0)) return;
+  // 菜单自身的开合与多级切换不应触发行控件重建
+  const fromMenu = records.every(record => {
+    const el = record.target instanceof Element ? record.target : record.target.parentElement;
+    return Boolean(el?.closest('.pm-tools-menu'));
+  });
+  if (fromMenu) return;
+  if (menuState.open || viewState.syncing) {
+    menuState.pendingRebuild = true;
+    return;
+  }
+  debouncedRebuild();
+});
 function onPageHide(): void {
   destroy();
 }
@@ -163,7 +198,8 @@ $(() => {
   installStyle();
   checkMinimumVersion(MIN_TAVERN_HELPER_VERSION, SCRIPT_NAME);
   void loadReadme(README_URL).catch(() => false);
-  void checkUpdate();
+  void   checkUpdate();
+  installViewListeners();
   rebuildControls();
   installUnloadWatchdog();
 });

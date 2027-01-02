@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SETTINGS = 'D:/Games/SillyTavern/SillyTavern/data/default-user/settings.json';
+const LOCAL_URL = 'http://127.0.0.1:5500/dist/preset-manager/index.js';
+const CDN_URL = 'https://testingcf.jsdelivr.net/gh/Eve-Wind/tavern-preset-manager/dist/preset-manager/index.js';
 
 const results = [];
 function check(name, ok, detail, fix) {
@@ -30,7 +32,7 @@ const st = await http('http://127.0.0.1:8000/');
 check('SillyTavern 8000', st.status > 0 && st.status < 500, `HTTP ${st.status}`, '启动 SillyTavern');
 
 // 2. 静态服务 5500
-const asset = await http('http://127.0.0.1:5500/dist/preset-manager/index.js');
+const asset = await http(LOCAL_URL);
 const cors = asset.headers?.get('access-control-allow-origin') === '*';
 check(
   '静态服务 5500',
@@ -63,9 +65,10 @@ if (settings) {
   const content = script?.content ?? '';
   const lines = content.trim().split('\n').filter(Boolean);
   const isOneLineImport = /^import '\S+';$/.test(lines[0] ?? '') && lines.length === 1;
+  const validUrl = lines[0] === `import '${LOCAL_URL}';` || lines[0] === `import '${CDN_URL}';`;
   check(
     '脚本配置（一行 import）',
-    !!script && script.enabled === true && isOneLineImport,
+    !!script && script.enabled === true && isOneLineImport && validUrl,
     `enabled=${script?.enabled}, lines=${lines.length}, content=${content.slice(0, 100)}`,
     'node tools/install-to-tavern.mjs',
   );

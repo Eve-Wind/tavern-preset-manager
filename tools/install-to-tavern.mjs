@@ -1,11 +1,9 @@
 /**
  * 把「预设管理工具」以一行 import 链接的形式安装到本机酒馆助手。
  *
- * 酒馆助手脚本内容只应是一行链接，严禁把 dist 产物内联进 settings.json。
- *
  * 用法：
- *   node tools/install-to-tavern.mjs          # 默认 dev：本地 5500 实时开发链接
- *   node tools/install-to-tavern.mjs --cdn    # GitHub CDN 自动更新链接（仓库推送后使用）
+ *   node tools/install-to-tavern.mjs          # 本地开发：5500 实时开发链接
+ *   node tools/install-to-tavern.mjs --cdn    # 正式推送后：GitHub CDN 链接
  *
  * 安装前自动备份 settings.json 到 scripts/backup/settings.backup.json。
  */

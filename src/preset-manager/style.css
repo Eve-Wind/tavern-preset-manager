@@ -70,42 +70,44 @@
   height: var(--pm-icon-size);
   margin-left: 0;
   line-height: 1;
-  opacity: 0.4;
   cursor: pointer;
   filter: drop-shadow(0 0 2px black);
   transition: opacity var(--animation-duration-2x, 0.2s) ease-in-out;
 }
 
-#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > span:hover {
+/* 与酒馆原生启用/禁用态一致：开启条目用明亮态，关闭条目用弱化态，颜色仍由原生 CSS 变量提供 */
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt:not(.completion_prompt_manager_prompt_disabled) .prompt_manager_prompt_controls > span:not(.pm-tool-disabled) {
+  opacity: 0.8;
+}
+
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt.completion_prompt_manager_prompt_disabled .prompt_manager_prompt_controls > span:not(.pm-tool-disabled) {
+  opacity: 0.3;
+}
+
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > span:not(.pm-tool-disabled):hover {
   opacity: 1;
 }
 
-#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > span.pm-tool-disabled {
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > span.pm-tool-disabled,
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > span.pm-tool-disabled:hover {
   opacity: 0.16;
   cursor: default;
 }
 
-#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > span.pm-tool-disabled:hover {
-  opacity: 0.16;
-}
-
 /* 吸顶小顶栏：包裹原生 header + footer，随 .scrollableInner 滚动吸顶
-   - .scrollableInner 有 0.5em 顶部内边距，top: -0.5em 使吸顶栏与上方固定栏无缝贴合
-   - 清除原生 header 及其子 div 的 0.5em 上边距，避免两行之间出现空白 */
+   - .scrollableInner 有 0.5em 顶部内边距，用 --mainFontSize 的半数抵消以无缝贴合
+   - 清除原生 header 及其子 div 的 0.5em 上边距，避免两行之间出现空白
+   - 不额外加下划线、阴影或自定义间距；吸顶时沿用酒馆原生间距与容器背景色 */
 .pm-tools-sticky-bar {
   position: sticky;
-  top: -0.5em;
+  top: calc(var(--mainFontSize) * -0.5);
   z-index: 30;
   display: flex;
   flex-direction: column;
   width: 100%;
-  background-color: var(--SmartThemeBlurTintColor, #1e1e1e);
-}
-
-/* 只有真正吸顶时才显示底部分隔线与阴影 */
-.pm-tools-sticky-bar.pm-tools-stuck {
-  border-bottom: 1px solid var(--SmartThemeBorderColor, #444);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  /* 与下方列表 margin-top 平移而来：吸顶前后顶栏底部留白一致（见下方说明） */
+  padding-bottom: 5px;
+  background-color: var(--SmartThemeBlurTintColor);
 }
 
 #completion_prompt_manager .pm-tools-sticky-bar .completion_prompt_manager_header {
@@ -127,7 +129,56 @@
   gap: 0.25em;
 }
 
-/* 三项原生底栏按钮收进顶栏更多菜单，不再外显 */
+/* 原生列表有 5px margin-top：未吸顶时显示为顶栏下方的黑色留白，吸顶后被吸顶条盖住而「缩减」。
+   把这 5px 从列表 margin-top 平移到吸顶条 padding-bottom，吸顶前后留白一致，且不搬动原生节点。
+   顶栏锁定只钳制 .scrollableInner 的最小 scrollTop，仍使用本 sticky 规则，无需额外定位样式 */
+#completion_prompt_manager .pm-tools-sticky-bar + #completion_prompt_manager_list {
+  margin-top: 0;
+}
+
+/* 顶栏锁定时：隐藏原生滚动条滑块与轨道色，但保留原生 0.7rem gutter 宽度以免布局位移；
+   自建滚动条按「锁定最小 scrollTop → 最大 scrollTop」映射，滑块范围与真实可滚范围一致 */
+.pm-tools-scrollbar-host {
+  position: relative;
+}
+
+.scrollableInner.pm-tools-lock-scroll-hidden::-webkit-scrollbar-thumb,
+.scrollableInner.pm-tools-lock-scroll-hidden::-webkit-scrollbar-thumb:vertical,
+.scrollableInner.pm-tools-lock-scroll-hidden::-webkit-scrollbar-thumb:active,
+.scrollableInner.pm-tools-lock-scroll-hidden::-webkit-scrollbar-track,
+.scrollableInner.pm-tools-lock-scroll-hidden::-webkit-scrollbar-track:hover {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.pm-tools-lock-scrollbar {
+  position: absolute;
+  z-index: 40;
+  width: 0.7rem;
+  border-radius: 4px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.pm-tools-lock-scrollbar-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  min-height: 20px;
+  border-radius: 4px;
+  background-color: var(--SmartThemeQuoteColor);
+  opacity: 0.75;
+}
+
+.pm-tools-lock-scrollbar-thumb:hover {
+  opacity: 1;
+}
+
+/* 六项原生底栏按钮（新增/导入/导出/插入/删除/重置）收进顶栏更多菜单，不再外显 */
+.pm-tools-sticky-bar .completion_prompt_manager_footer > a.fa-plus-square,
+.pm-tools-sticky-bar .completion_prompt_manager_footer > a#prompt-manager-import,
+.pm-tools-sticky-bar .completion_prompt_manager_footer > a#prompt-manager-export,
 .pm-tools-sticky-bar .completion_prompt_manager_footer > a.fa-chain,
 .pm-tools-sticky-bar .completion_prompt_manager_footer > a.caution,
 .pm-tools-sticky-bar .completion_prompt_manager_footer > a#prompt-manager-reset-character {
@@ -144,6 +195,12 @@
 
 /* 取消「单击滑块以手动输入值。」在双端顶部的固定显示，避免移动端与吸顶栏重叠 */
 #clickSlidersTips {
+  display: none !important;
+}
+
+/* 手机端隐藏 AI 响应配置抽屉右上角的紫色「?」帮助图标（.topRightInset）：
+   窄屏下文字被收起，只剩它孤立地露在吸顶区域上方；pm-tools-mobile 由滚动容器宽度动态切换 */
+.pm-tools-mobile .topRightInset {
   display: none !important;
 }
 
@@ -303,9 +360,9 @@
   padding: var(--pm-menu-padding);
   overflow-x: hidden;
   overflow-y: auto;
-  background-color: var(--SmartThemeBlurTintColor, #1e1e1e);
-  color: var(--SmartThemeBodyColor, #eee);
-  border: 1px solid var(--SmartThemeBorderColor, #444);
+  background-color: var(--SmartThemeBlurTintColor);
+  color: var(--SmartThemeBodyColor);
+  border: 1px solid var(--SmartThemeBorderColor);
   border-radius: var(--pm-menu-radius);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   font-size: var(--pm-menu-font-size);
@@ -314,10 +371,11 @@
 .pm-tools-menu-header {
   padding: 2px 8px 4px;
   font-size: 0.9em;
-  color: var(--white50a, #999);
-  border-bottom: 1px solid var(--SmartThemeBorderColor, #444);
+  color: var(--white50a);
+  border-bottom: 1px solid var(--SmartThemeBorderColor);
 }
 
+/* 菜单项透明继承容器背景色，不用画布背景色 */
 .pm-tools-menu-item {
   display: flex;
   flex-direction: row;
@@ -354,6 +412,20 @@
   text-align: center;
 }
 
+/* 顶栏更多菜单借用的原生按钮：图标、红色/黄色均沿用酒馆原生 CSS，不硬编码颜色 */
+.pm-tools-menu-icon.pm-tools-menu-native-icon {
+  width: auto;
+  overflow: visible;
+}
+
+.pm-tools-menu-icon.pm-tools-menu-native-icon > a {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
 .pm-tools-menu-label {
   flex: 1 1 auto;
   overflow: hidden;
@@ -367,13 +439,116 @@
   max-width: min(280px, calc(100vw - 16px));
 }
 
-.pm-tools-menu.pm-tools-picker .pm-tools-menu-header {
+.pm-tools-menu.pm-tools-picker .pm-tools-menu-pinned {
   position: sticky;
   top: 0;
   z-index: 1;
-  background-color: var(--SmartThemeBlurTintColor, #1e1e1e);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 4px;
+  background-color: var(--SmartThemeBlurTintColor);
+  border-bottom: 1px solid var(--SmartThemeBorderColor);
+}
+
+.pm-tools-menu.pm-tools-picker .pm-tools-menu-header {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+/* 浅色辅助说明：使用酒馆原生次要文字 token，不硬编码颜色 */
+.pm-tools-menu-hint {
+  padding: 0 8px;
+  font-size: 0.82em;
+  line-height: 1.35;
+  color: var(--white50a);
+}
+
+.pm-tools-menu-item.pm-tools-menu-back {
+  min-height: 26px;
+  color: var(--white50a);
+  font-size: 0.9em;
+}
+
+.pm-tools-menu-item.pm-tools-menu-back:hover {
+  color: var(--SmartThemeBodyColor);
 }
 
 .pm-tools-menu.pm-tools-picker .pm-tools-menu-item {
   min-height: 28px;
+}
+
+.pm-tools-menu-divider {
+  height: 1px;
+  margin: 2px 4px;
+  background-color: var(--SmartThemeBorderColor);
+}
+
+.pm-tools-menu-group {
+  padding: 2px 8px;
+  font-size: 0.85em;
+  color: var(--white50a);
+}
+
+.pm-tools-menu-item.pm-tools-menu-checked {
+  color: var(--SmartThemeQuoteColor);
+}
+
+/* 工具栏持续启用态：使用酒馆强调色与主题背景文字，不硬编码颜色 */
+.pm-tools-bar-actions .menu_button.pm-tools-active {
+  background-color: var(--SmartThemeQuoteColor);
+  color: var(--SmartThemeBlurTintColor);
+}
+
+/* 筛选直接作用于原列表，只隐藏不匹配行，不改动 DOM 结构 */
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt.pm-tools-filtered-out {
+  display: none !important;
+}
+
+.pm-tools-row-check {
+  flex: 0 0 auto;
+  margin: 0 var(--pm-name-icon-gap) 0 0;
+}
+
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt.pm-tools-selected {
+  background-color: color-mix(in srgb, var(--SmartThemeQuoteColor) 18%, transparent);
+}
+
+/* 批量编辑操作条：按钮单行居中，沿用容器背景色与原生边框 token */
+.pm-tools-batch-bar {
+  display: none;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 0.35em;
+  padding: 0.25em 0;
+  background-color: var(--SmartThemeBlurTintColor);
+}
+
+.pm-tools-batch-bar.pm-tools-visible {
+  display: flex;
+}
+
+.pm-tools-batch-btn {
+  padding: 2px 8px;
+  border: 1px solid var(--SmartThemeBorderColor);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--SmartThemeBodyColor);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pm-tools-batch-btn:hover:not(:disabled) {
+  background-color: var(--white30a);
+}
+
+.pm-tools-batch-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.pm-tools-batch-btn.pm-tools-batch-danger {
+  color: var(--fullred);
 }
