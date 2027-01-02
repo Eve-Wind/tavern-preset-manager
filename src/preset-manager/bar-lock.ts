@@ -21,6 +21,7 @@ const LOCK_THUMB_CLASS = 'pm-tools-lock-scrollbar-thumb';
 let lockScrollbar: HTMLElement | null = null;
 let lockScrollThumb: HTMLElement | null = null;
 let lockScrollHost: HTMLElement | null = null;
+let lockHostPositionBackup: string | null = null;
 let lockScrollRO: ResizeObserver | null = null;
 let lockDrag: { startY: number; minTop: number; maxTop: number; travel: number; scale: number } | null = null;
 
@@ -141,7 +142,7 @@ function syncLockScrollbar(): void {
   const minTop = getLockMinScrollTop(scroller, bar);
   const maxTop = Math.max(minTop, scroller.scrollHeight - trackH);
   const virtualHeight = Math.max(trackH, maxTop - minTop + trackH);
-  const thumbH = Math.min(trackH, Math.max(20, Math.round(trackH * trackH / virtualHeight)));
+  const thumbH = Math.min(trackH, Math.max(40, Math.round(trackH * trackH / virtualHeight)));
   const travel = Math.max(0, trackH - thumbH);
   const scrollable = Math.max(0, maxTop - minTop);
   const ratio = scrollable > 0 ? Math.min(1, Math.max(0, (scroller.scrollTop - minTop) / scrollable)) : 0;
@@ -216,11 +217,22 @@ function mountLockScrollbar(): void {
   scroller.classList.add(LOCK_SCROLL_HIDDEN_CLASS);
   lockScrollHost = host;
   host.classList.add(SCROLLBAR_HOST_CLASS);
+  // 宿主多为 position: fixed（酒馆 AI 配置抽屉），绝不能覆盖；仅 static 才临时补 relative
+  if (window.parent.getComputedStyle(host).position === 'static') {
+    lockHostPositionBackup = host.style.position;
+    host.style.position = 'relative';
+  } else {
+    lockHostPositionBackup = null;
+  }
   const doc = window.parent.document;
   lockScrollbar = doc.createElement('div');
   lockScrollbar.className = LOCK_SCROLLBAR_CLASS;
   lockScrollThumb = doc.createElement('div');
   lockScrollThumb.className = LOCK_THUMB_CLASS;
+  // 主题用 --theme-color-1 覆盖原生滚动条时，同步套用主题滑块外观
+  if (window.parent.getComputedStyle(doc.documentElement).getPropertyValue('--theme-color-1').trim()) {
+    lockScrollThumb.classList.add('pm-tools-lock-thumb-themed');
+  }
   lockScrollbar.append(lockScrollThumb);
   lockScrollbar.addEventListener('pointerdown', onLockScrollbarDown as EventListener);
   host.append(lockScrollbar);
@@ -241,6 +253,10 @@ function unmountLockScrollbar(): void {
   lockScrollbar = null;
   lockScrollThumb = null;
   lockScrollHost?.classList.remove(SCROLLBAR_HOST_CLASS);
+  if (lockScrollHost && lockHostPositionBackup !== null) {
+    lockScrollHost.style.position = lockHostPositionBackup;
+  }
+  lockHostPositionBackup = null;
   lockScrollHost = null;
   getScrollContainer()?.classList.remove(LOCK_SCROLL_HIDDEN_CLASS);
 }

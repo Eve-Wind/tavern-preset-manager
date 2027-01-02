@@ -137,10 +137,9 @@
 }
 
 /* 顶栏锁定时：隐藏原生滚动条滑块与轨道色，但保留原生 0.7rem gutter 宽度以免布局位移；
-   自建滚动条按「锁定最小 scrollTop → 最大 scrollTop」映射，滑块范围与真实可滚范围一致 */
-.pm-tools-scrollbar-host {
-  position: relative;
-}
+   自建滚动条按「锁定最小 scrollTop → 最大 scrollTop」映射，滑块范围与真实可滚范围一致。
+   宿主 .pm-tools-scrollbar-host 绝不设 position：酒馆 AI 配置抽屉本身是 position: fixed，
+   覆盖成 relative 会让整个抽屉脱离固定定位、随滚动错位；仅 static 宿主由 JS 临时补 relative */
 
 .scrollableInner.pm-tools-lock-scroll-hidden::-webkit-scrollbar-thumb,
 .scrollableInner.pm-tools-lock-scroll-hidden::-webkit-scrollbar-thumb:vertical,
@@ -151,12 +150,15 @@
   box-shadow: none !important;
 }
 
+/* 外观跟随当前主题的滚动条变量，不引入自定义颜色：
+   - 轨道宽用主题 --scroll-width，未定义时回退酒馆原生 0.7rem
+   - 默认滑块照抄酒馆原生 ::-webkit-scrollbar-thumb:vertical（--grey7070a / --black50a）
+   - 主题定义了 --theme-color-1 时，照抄主题对原生滑块的覆盖（70% 混色、无边框无圆角） */
 .pm-tools-lock-scrollbar {
   position: absolute;
   z-index: 40;
-  width: 0.7rem;
-  border-radius: 4px;
-  cursor: pointer;
+  width: var(--scroll-width, 0.7rem);
+  cursor: default;
   touch-action: none;
 }
 
@@ -165,14 +167,25 @@
   top: 0;
   left: 0;
   width: 100%;
-  min-height: 20px;
-  border-radius: 4px;
-  background-color: var(--SmartThemeQuoteColor);
-  opacity: 0.75;
+  min-height: 40px;
+  cursor: grab;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background-clip: content-box;
+  background-color: var(--grey7070a);
+  box-shadow: inset 0 0 0 1px var(--black50a);
 }
 
-.pm-tools-lock-scrollbar-thumb:hover {
-  opacity: 1;
+.pm-tools-lock-scrollbar-thumb.pm-tools-lock-thumb-themed {
+  border: 0;
+  border-radius: 0;
+  background-clip: border-box;
+  background-color: color-mix(in srgb, var(--theme-color-1) 70%, transparent);
+  box-shadow: none;
+}
+
+.pm-tools-lock-scrollbar-thumb:active {
+  cursor: grabbing;
 }
 
 /* 六项原生底栏按钮（新增/导入/导出/插入/删除/重置）收进顶栏更多菜单，不再外显 */
